@@ -1,0 +1,293 @@
+import React, { useState } from "react";
+
+// 日本未来会議版「目安箱」クリック試作（React） – 個人属性＆評価機能＋公開手順ヘルプ
+// 追加項目: 出身地、東京の居住期間、年収、性別、生年月日、東京暮らしやすさ☆評価
+// 追加画面: 公開（デプロイ）手順ヘルプ
+
+const CATEGORIES = [
+  "生活(住宅・物価)",
+  "医療・保健",
+  "教育・学校",
+  "労働・職場",
+  "治安・差別",
+  "交通・移動",
+  "行政手続き",
+  "その他",
+];
+const WARDS = [
+  "千代田",
+  "中央",
+  "港",
+  "新宿",
+  "文京",
+  "台東",
+  "墨田",
+  "江東",
+  "品川",
+  "目黒",
+  "大田",
+  "世田谷",
+  "渋谷",
+  "中野",
+  "杉並",
+  "豊島",
+  "北",
+  "荒川",
+  "板橋",
+  "練馬",
+  "足立",
+  "葛飾",
+  "江戸川",
+];
+const LANGS = [
+  { code: "ja", label: "日本語" },
+  { code: "en", label: "English" },
+  { code: "zh", label: "中文" },
+  { code: "vi", label: "Tiếng Việt" },
+  { code: "ko", label: "한국어" },
+  { code: "tl", label: "Tagalog" },
+  { code: "th", label: "ภาษาไทย" },
+  { code: "ne", label: "नेपाली" },
+];
+const GENDERS = ["男性", "女性", "その他", "回答しない"];
+const YEARS_IN_TOKYO = ["1年未満", "1-3年", "3-5年", "5-10年", "10年以上"];
+const INCOME_RANGES = ["100万円未満", "100-300万円", "300-500万円", "500-800万円", "800万円以上", "回答しない"];
+
+function RatingStars({ rating, setRating }) {
+  return (
+    <div className="flex items-center gap-1">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <span
+          key={star}
+          onClick={() => setRating(star)}
+          className={`cursor-pointer text-2xl ${rating >= star ? "text-yellow-400" : "text-gray-300"}`}
+        >
+          ★
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function SubmitView({ addReport, onSubmitted }) {
+  const [lang, setLang] = useState("ja");
+  const [ward, setWard] = useState("大田");
+  const [cat, setCat] = useState(CATEGORIES[0]);
+  const [anon, setAnon] = useState(true);
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [origin, setOrigin] = useState("");
+  const [years, setYears] = useState(YEARS_IN_TOKYO[0]);
+  const [income, setIncome] = useState(INCOME_RANGES[0]);
+  const [gender, setGender] = useState(GENDERS[0]);
+  const [dob, setDob] = useState("");
+  const [rating, setRating] = useState(0);
+
+  const canSend = title.trim().length >= 4 && text.trim().length >= 20 && agree && rating > 0;
+
+  function handleFile(e) {
+    setFiles(Array.from(e.target.files || []).map((f) => f.name));
+  }
+
+  function handleSubmit() {
+    if (!canSend) return;
+    addReport({
+      id: Date.now().toString(),
+      lang,
+      ward,
+      cat,
+      anon,
+      title,
+      text,
+      files,
+      origin,
+      years,
+      income,
+      gender,
+      dob,
+      rating,
+      createdAt: new Date().toISOString(),
+      status: "受付",
+    });
+    setTitle("");
+    setText("");
+    setFiles([]);
+    setAgree(false);
+    setRating(0);
+    onSubmitted?.();
+  }
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-xl font-semibold">投稿する - 日本未来会議 目安箱</h2>
+      <div className="grid md:grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-gray-500">言語</label>
+          <select className="w-full border rounded p-2" value={lang} onChange={(e) => setLang(e.target.value)}>
+            {LANGS.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">区市町村</label>
+          <select className="w-full border rounded p-2" value={ward} onChange={(e) => setWard(e.target.value)}>
+            {WARDS.map((w) => (
+              <option key={w} value={w}>
+                {w}区
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">カテゴリー</label>
+          <select className="w-full border rounded p-2" value={cat} onChange={(e) => setCat(e.target.value)}>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">出身地</label>
+          <input className="w-full border rounded p-2" value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="国名または都道府県" />
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">東京の居住期間</label>
+          <select className="w-full border rounded p-2" value={years} onChange={(e) => setYears(e.target.value)}>
+          {YEARS_IN_TOKYO.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">年収</label>
+          <select className="w-full border rounded p-2" value={income} onChange={(e) => setIncome(e.target.value)}>
+            {INCOME_RANGES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">性別</label>
+          <select className="w-full border rounded p-2" value={gender} onChange={(e) => setGender(e.target.value)}>
+            {GENDERS.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">生年月日</label>
+          <input className="w-full border rounded p-2" type="date" value={dob} onChange={(e) => setDob(e.target.value)} />
+        </div>
+        <div>
+          <label className="text-xs text-gray-500">東京の暮らしやすさ（☆1〜5）</label>
+          <RatingStars rating={rating} setRating={setRating} />
+        </div>
+      </div>
+      <div>
+        <label className="text-xs text-gray-500">タイトル</label>
+        <input className="w-full border rounded p-2" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </div>
+      <div>
+        <label className="text-xs text-gray-500">内容</label>
+        <textarea className="w-full border rounded p-2" rows={6} value={text} onChange={(e) => setText(e.target.value)} />
+      </div>
+      <div>
+        <label className="text-xs text-gray-500">画像/資料</label>
+        <input className="text-sm" type="file" multiple onChange={handleFile} />
+      </div>
+      <div className="flex items-center gap-2">
+        <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} />
+        <span className="text-sm">匿名で提出する</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+        <span className="text-xs text-gray-600">個人情報の取り扱い（公開しない・傾向分析のみ利用）に同意します</span>
+      </div>
+      <button className={`px-4 py-2 rounded text-white ${canSend ? "bg-black" : "bg-gray-400"}`} onClick={handleSubmit} disabled={!canSend}>
+        送信
+      </button>
+      <p className="text-xs text-gray-500">送信内容は公開されません。集計のみで用いられます。緊急時は110/119へ。</p>
+    </div>
+  );
+}
+
+function DeployHelp(){
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-semibold">ヘルプ：このコードをWebで公開するには？</h2>
+      <ol className="list-decimal pl-6 space-y-2 text-sm leading-relaxed">
+        <li>
+          <b>Reactプロジェクトに組み込む</b>（Create React App や Vite など）。
+        </li>
+        <li>
+          <b>依存関係をインストール</b>（React / Tailwind CSS など）。
+          <pre className="bg-gray-900 text-white text-xs p-3 rounded-xl overflow-auto">npm install
+npm run dev</pre>
+        </li>
+        <li>
+          <b>ビルド</b>して成果物を生成。
+          <pre className="bg-gray-900 text-white text-xs p-3 rounded-xl overflow-auto">npm run build</pre>
+        </li>
+        <li>
+          <b>ホスティングサービスにデプロイ</b>（Vercel / Netlify / GitHub Pages など）。
+          <ul className="list-disc pl-5 mt-1">
+            <li>Vercel：Build Command = <code>npm run build</code>、Output Directory = <code>dist</code></li>
+            <li>Netlify：<code>dist/</code> をドラッグ＆ドロップ or CI設定</li>
+            <li>GitHub Pages：<code>dist/</code> を gh-pages ブランチに配置</li>
+          </ul>
+        </li>
+      </ol>
+      <p className="text-xs text-gray-500">※ 現在の試作はブラウザ内保存のみ。実運用ではサーバーレスAPI/DB（Vercel Functions, Supabase 等）を追加してください。</p>
+    </div>
+  );
+}
+
+export default function MeasubakoApp() {
+  const [reports, setReports] = useState([]);
+  const [tab, setTab] = useState("post");
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-white/80 backdrop-blur border-b sticky top-0">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div>
+            <div className="font-semibold">日本未来会議 目安箱</div>
+            <div className="text-xs text-gray-500">匿名×多言語×傾向分析</div>
+          </div>
+          <nav className="flex gap-1">
+            <button onClick={() => setTab("post")} className={`px-3 py-2 rounded-xl text-sm ${tab === "post" ? "bg-black text-white" : "hover:bg-gray-100"}`}>投稿</button>
+            <button onClick={() => setTab("help")} className={`px-3 py-2 rounded-xl text-sm ${tab === "help" ? "bg-black text-white" : "hover:bg-gray-100"}`}>ヘルプ（公開手順）</button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+        {tab === "post" && (
+          <>
+            <SubmitView addReport={(r) => setReports((prev) => [...prev, r])} />
+            <section className="bg-white border rounded-2xl p-4">
+              <h3 className="font-medium">（開発者向け）送信データの確認</h3>
+              <pre className="mt-3 bg-gray-50 border rounded p-3 text-xs overflow-auto">{JSON.stringify(reports, null, 2)}</pre>
+            </section>
+          </>
+        )}
+        {tab === "help" && <DeployHelp />}
+      </main>
+
+      <footer className="py-10 text-center text-xs text-gray-400">© 日本未来会議 – 目安箱（UI試作）</footer>
+    </div>
+  );
+}
